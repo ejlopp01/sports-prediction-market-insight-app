@@ -1,0 +1,11 @@
+# Built by build.py
+share/
+
+# Never save these
+.env
+.env.*
+*.pem
+*.key
+node_modules/
+__pycache__/
+.DS_Store
