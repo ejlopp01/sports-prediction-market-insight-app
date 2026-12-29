@@ -1,0 +1,17 @@
+{
+  "name": "Matchup Edge",
+  "short_name": "Matchup Edge",
+  "description": "Live scores, win chances and scouting reports for prediction markets.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b6b39",
+  "theme_color": "#0b6b39",
+  "categories": ["sports"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
