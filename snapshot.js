@@ -26,6 +26,7 @@ const keep = new Set();
     const s = await Live.slate(l), games = s.games.filter(g => g.state === 'pre' && new Date(g.start) - Date.now() < (soon[l] || 14) * 864e5), reports = {};
     let missed = 0; await Promise.all(games.map(async g => { try { const raw = await Live.report(g.ev), r = blend(raw); r.rz = await Live.redzone(raw).catch(() => null); if (raw.past) (raw.league === 'cfb' ? raw.past.a.concat(raw.past.b) : []).forEach(id => keep.add(id)); stamp(r.odds); r.snap = true; reports[r.id] = r; } catch { missed++; } stamp(g.odds); }));
     const text = JSON.stringify({ updated: Date.now(), games: games.filter(g => reports[Live.idOf(g.ev)]), reports }); fs.writeFileSync(path.join(dir, l + '.json'), text);
+    if (l === 'cfb' && missed) Object.keys(PLAYED).filter(id => PLAYED[id].l === 'cfb').forEach(id => keep.add(id)); // some reports failed, so don't drop the counts they use
     console.log(l, games.length, 'games', missed, 'missed', Math.round(text.length / 1024) + ' KB');
   }
   const all = { ...PLAYED, ...Live._own }, y = Math.max(...Object.values(all).filter(g => g.l === 'nfl').map(g => g.y)); // this season's NFL games, and the college games behind the matchups listed now

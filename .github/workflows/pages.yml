@@ -1,13 +1,15 @@
-# Builds the no-login app and puts it online with GitHub Pages, each time the code on main changes.
+# Builds the no-login app and puts it online with GitHub Pages: each time the code on main changes, and every night after the games finish.
 name: Publish the app
 
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '43 9 * * *' # 4:43 am Eastern in winter, 5:43 am in summer
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -18,13 +20,23 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+
+      # Red zone counts from newly finished games. If a feed is down, the app goes out with last night's counts.
+      - name: Refresh the season's numbers
+        if: github.event_name != 'push'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: bash refresh.sh
+
       - name: Build the app
         run: python3 build.py
+
       - name: Is GitHub Pages switched on?
         id: pages
         env:
@@ -33,12 +45,14 @@ jobs:
           on=$(gh api "repos/$GITHUB_REPOSITORY" --jq .has_pages)
           echo "on=$on" >> "$GITHUB_OUTPUT"
           if [ "$on" != true ]; then
-            echo "::notice::Not published yet. Go to Settings > Pages and choose GitHub Actions as the source, then run this again."
+            echo "::notice::Not published yet. Go to Settings > Pages and choose GitHub Actions as the source. The next run publishes the app."
           fi
+
       - if: steps.pages.outputs.on == 'true'
         uses: actions/upload-pages-artifact@v5
         with:
           path: share
+
       - if: steps.pages.outputs.on == 'true'
         id: deploy
         uses: actions/deploy-pages@v5
