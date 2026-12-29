@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Matchup Edge</title>
-<meta name="claude:search" content="A sports scouting and price-check tool for prediction markets, built around football, basketball and MMA, plus hockey, soccer and baseball. Opens without signing in: saved reports cover injuries, head-to-head history, per-game stats, football red zone rates, weather, playoff stakes and team news, with red and yellow highlights on what matters most. It turns odds into a fair price on a drawn playing field in team colors, compares it with the market price after fees, and logs picks. Also: betting research app, odds calculator, pick tracker.">
+<meta name="claude:search" content="A sports scouting and price-check tool for prediction markets, built around football, basketball and MMA, plus hockey, soccer and baseball. Opens without signing in: saved reports cover injuries, head-to-head history, per-game stats, football red zone rates, weather, playoff stakes and team news, with red and yellow highlights on what matters most. It turns odds into a fair price on a drawn playing field in team colors, compares it with the market price after fees, ranks the best pick in each sport, and logs picks. Also: betting research app, odds calculator, pick tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -97,6 +97,11 @@ ul.list .game{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px
 .fac{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,220px);gap:4px 24px;align-items:center}.fac output{font-weight:700;text-align:center;display:block}
 input[type=range]{padding:0;border:0;accent-color:light-dark(var(--s),#fff);min-height:32px;background:none}
 #desk .kv{grid-template-columns:1fr 1fr}.few{display:none}
+/* best picks */
+a.btn{text-decoration:none}a.btn.main{background:var(--s);color:#fff;border-color:var(--s)}.cd.even{background:var(--panel);color:var(--soft);font-size:18px}
+section>.verdict{margin:4px 0 10px}section>.lede{margin-bottom:18px}section>.kv+.row{margin:20px 0 28px}
+.checks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 40px}.checks li,.rank>li{display:grid;grid-template-columns:58px minmax(0,1fr);gap:12px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}.checks p{margin-top:1px}
+.rank>li{grid-template-columns:58px minmax(0,1fr) auto;align-items:center}@media(max-width:600px){.rank>li{grid-template-columns:58px minmax(0,1fr)}.rank>li button{grid-column:1/-1}}
 /* stats */
 .st{display:grid;grid-template-columns:3.6em minmax(0,1fr) 3.6em;gap:3px 8px;align-items:center;padding:8px 0;font-variant-numeric:tabular-nums}
 .st .l{grid-column:1/-1;text-align:center;font-size:15px}.st b{font-weight:500}.st b.w{font-weight:700}.st b:last-child{text-align:right}
@@ -126,7 +131,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,t
 </style>
 </head><body data-sport="nfl">
 <claude-header><b>Matchup Edge</b></claude-header>
-<nav aria-label="Views"><a href="#games">Games</a><a href="#matchup">Matchup</a><a href="#picks">My picks</a><a href="#how">How it works</a></nav>
+<nav aria-label="Views"><a href="#games">Games</a><a href="#best">Best picks</a><a href="#matchup">Matchup</a><a href="#picks">My picks</a><a href="#how">How it works</a></nav>
 <main id="main"><noscript><p class="wrap" style="padding-block:30px">This page needs JavaScript to run.</p></noscript></main>
 <div id="toast" role="status" hidden></div>
 <script src="edge.js"></script>

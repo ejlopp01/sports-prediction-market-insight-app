@@ -55,6 +55,16 @@ const Live = (() => {
     const flip = has(g.a, o[0]) && has(g.b, o[1]) ? false : has(g.b, o[0]) && has(g.a, o[1]) ? true : null; if (flip == null) return;
     if (tok) known.set(id, { tok, flip }); newer(id, quote(num(m.bestBid), num(m.bestAsk), flip, +new Date(m.updatedAt) || Date.now()));
   };
+  // Fights: the links hold made-up fighter codes, so list the open UFC markets and match both names and the date.
+  const plainName = t => String(t || '').normalize('NFKD').replace(/[^a-zA-Z ]/g, '').toLowerCase().trim(), last = t => plainName(t).split(/\s+/).pop();
+  const fights = async games => {
+    const soon = games.filter(g => g.state === 'pre' || g.state === 'in'), d = soon.length && await soft(`${PM}markets/keyset?closed=false&sports_market_types=moneyline&tag_id=279&limit=100`, soon.some(g => g.state === 'in') ? SOON : 5e4);
+    for (const m of list(d?.markets)) {
+      let o = []; try { o = JSON.parse(m.outcomes).map(last); } catch {} const t = +new Date(String(m.gameStartTime || m.endDate || '').replace(' ', 'T').replace(/([+-]\d\d)$/, '$1:00')), g = soon.find(g => o.length === 2 && [last(g.a.name), last(g.b.name)].sort().join() === [...o].sort().join() && !(Math.abs(t - new Date(g.start)) > 2 * DAY));
+      if (g) readMarket({ ...m, outcomes: JSON.stringify(o[0] === last(g.a.name) ? [g.a.name, g.b.name] : [g.b.name, g.a.name]) }, g);
+    }
+    const show = () => soon.forEach(g => { const x = priced.get(idOf(g.ev)); if (x) g.odds.market = x; }); show(); await tick(soon.map(g => idOf(g.ev))); show();
+  };
   let fails = 0, rest = 0; const fast = () => Date.now() > rest; // three misses in a row and it's left alone for half a minute
   const tick = async ids => { // the price right now for games already matched to a market
     const want = ids.filter(id => known.has(id)); if (!want.length || !fast()) return false;
@@ -103,7 +113,7 @@ const Live = (() => {
   const slate = async l => {
     if (l === 'mma') {
       const d = await board(`${E}mma/ufc/scoreboard`), order = { in: 0, pre: 1, off: 1, post: 2 }, games = list(d.events).filter(e => e.status?.type?.state !== 'post' || Date.now() - new Date(e.date) < 18 * HOUR).flatMap(e => list(e.competitions).filter(c => c.competitors?.length === 2).reverse().map(c => fightGame(e, c))).sort((x, y) => order[x.state] - order[y.state]);
-      return { games, updated: Date.now(), live: games.filter(g => g.state === 'in').length };
+      return { games, updated: Date.now(), live: games.filter(g => g.state === 'in').length, prices: fights(games) };
     }
     let lost = null; const urls = await slateUrls(l), asked = urls.map(([u]) => board(u).catch(e => { lost = e; return null; })), later = u => /dates=|week=/.test(u); // today's games first: other days get a second more, then join on the next pass
     await Promise.all(asked.filter((_, i) => !later(urls[i][0]))); let slow = false; const got = await Promise.all(asked.map(p => Promise.race([p, new Promise(r => setTimeout(r, 1000, 'late'))]).then(d => d === 'late' ? (slow = true, null) : d))); if (!got.some(Boolean)) throw lost || new Error('slow'); // one dead request shouldn't empty the list
@@ -228,8 +238,7 @@ const Live = (() => {
   const factor = (label, why, points, priced) => ({ label, why, points: Math.round(clamp(points, -6, 6) * 2) / 2, priced });
   const an = n => (/^(8|11$|18$)/.test(n) ? 'an ' : 'a ') + n;
   const finish = r => { // shared wrap-up: probabilities, headline, evidence, checks
-    const books = Edge.noVig(r.odds.aML, r.odds.bML, r.odds.drawML), st = Edge.statsModel(r.league, r.scoring), college = ['cfb', 'cbb'].includes(r.league);
-    if (books != null && st && Math.abs(st.p - books) >= .06) r.factors.push(factor('Season scoring disagrees', `Scoring margin alone gives ${r.a.name} ${Math.round(st.p * 100)}%, against ${Math.round(books * 100)}% from the sportsbooks.`, clamp((st.p - books) * (college ? 5 : 10), -1.5, 1.5), college ? 'Schedules differ, so go easy' : 'Partly priced in'));
+    const books = Edge.noVig(r.odds.aML, r.odds.bML, r.odds.drawML); // season scoring and close-game records used to nudge the price. Replayed on 5,871 past games they made it slightly worse, so now they only inform.
     r.factors = r.factors.filter(f => f.points).sort((x, y) => Math.abs(y.points) - Math.abs(x.points)).slice(0, 7);
     const q = r.availability.filter(p => p.importance === 'high' && !/^out$/i.test(p.status))[0] || r.availability.find(p => p.importance === 'high'), fav = books == null ? null : books >= .5 ? r.a : r.b, fp = Math.round(Math.max(books, 1 - books) * 100);
     r.headline = [fav && (r.draw && fav === r.b ? `Sportsbooks give ${r.a.name} ${an(Math.round(books * 100))}% chance to win.` : `Sportsbooks give ${fav.name} ${an(fp)}% chance.`), q && `${/^out/i.test(q.status) ? `The biggest absence is ${q.player}` : `The biggest question is ${q.player}, listed as ${q.status.toLowerCase()}`}${q.injury ? ` (${q.injury.toLowerCase()})` : ''}.`].filter(Boolean).join(' ') || r.headline || '';
@@ -288,9 +297,8 @@ const Live = (() => {
     for (const p of hurt.filter(p => p.importance === 'high').sort((x, y) => weigh(y) - weigh(x))) { const w = weigh(p) * (nudged[p.side] ? .3 : 1); nudged[p.side] = 1; r.factors.push(factor(`${p.player} ${p.status.toLowerCase()}`, `${p.effect || 'Key player.'} ${p.asOf}.`, p.side === 'a' ? -w : w, p.age <= 1 ? 'Partly priced in' : 'Likely priced in')); }
     hurt.forEach(p => { delete p.age; delete p.lean; });
 
-    // Rest, luck, weather
+    // Rest, weather
     if (ra != null && rb != null && ra < 15 && rb < 15) { const quick = [...HOOP, 'nhl'].includes(ev.l), gap = quick ? (rb === 1) - (ra === 1) : clamp(Math.trunc((ra - rb) / 3), -1, 1); if (gap && ev.l !== 'mlb') r.factors.push(factor('Rest', quick ? `${gap > 0 ? b.name : a.name} played yesterday; ${gap > 0 ? a.name : b.name} didn’t.` : `${gap > 0 ? a.name : b.name} had ${Math.abs(ra - rb)} more days off.`, gap * (quick ? 1.5 : .5), 'Likely priced in')); }
-    const luck = g => g.filter(q => q.f > q.a).length - g.filter(q => q.f < q.a).length, lk = clamp((luck(kb) - luck(ka)) * .12, -1.5, 1.5); if (ka.length + kb.length >= 8 && Math.abs(lk) >= .5) { const [t, g] = Math.abs(luck(ka)) > Math.abs(luck(kb)) ? [a, ka] : [b, kb]; r.factors.push(factor('Close-game record', `${t.name}: ${W(g)} in games decided by ${cl} or less. ${luck(g) > 0 ? 'Records that good tend to cool off.' : 'Records that bad tend to recover.'}`, lk, 'Partly priced in')); }
     const p0 = Edge.noVig(r.odds.aML, r.odds.bML, r.odds.drawML); if (wx.rough && p0 != null && Math.abs(p0 - .5) > .08) r.factors.push(factor('Rough weather', 'Bad conditions add randomness, which helps the underdog a little.', p0 > .5 ? -.5 : .5, 'Partly priced in'));
 
     // Stakes: the playoff table where there is one, else the group in this game's feed
@@ -334,8 +342,8 @@ const Live = (() => {
   };
   const fightReport = async ev => {
     const e = await get(`${E}mma/ufc/scoreboard/${ev.id}`, 6e4), c = list(e.competitions).find(q => String(q.id) === ev.cid); if (!c) throw new Error('no fight');
-    const g = fightGame(e, c), [A, B] = await Promise.all([fighter(g.a.id), fighter(g.b.id)]), page = `https://www.espn.com/mma/fightcenter/_/id/${ev.id}/league/ufc`;
-    const r = { id: idOf(ev), league: 'mma', leagueName: g.competition, a: { ...g.a, record: A.S('wins-losses-draws') || g.a.record }, b: { ...g.b, record: B.S('wins-losses-draws') || g.b.record }, start: g.start, venue: g.venue, ev, odds: {}, factors: [], reasons: [], risks: [], watch: [], extras: [], stakes: [], news: [], availability: [], meetings: [], versus: [], form: [], scoring: {}, weather: { applies: false }, statSrc: [page] };
+    const g = fightGame(e, c), [A, B] = await Promise.all([fighter(g.a.id), fighter(g.b.id), Promise.race([fights([g]), new Promise(q => setTimeout(q, typeof window === 'undefined' ? 9000 : 700))])]), page = `https://www.espn.com/mma/fightcenter/_/id/${ev.id}/league/ufc`;
+    const r = { id: idOf(ev), league: 'mma', leagueName: g.competition, a: { ...g.a, record: A.S('wins-losses-draws') || g.a.record }, b: { ...g.b, record: B.S('wins-losses-draws') || g.b.record }, start: g.start, venue: g.venue, ev, odds: g.odds, factors: [], reasons: [], risks: [], watch: [], extras: [], stakes: [], news: [], availability: [], meetings: [], versus: [], form: [], scoring: {}, weather: { applies: false }, statSrc: [page] };
     const st = (label, k, better = 'high') => { const x = r1(A[k]), y = r1(B[k]); if (x != null && y != null) (r.stats ||= []).push({ label, a: x, b: y, better }); }; r.stats = [];
     st('Significant strikes landed per minute', 'land'); st('Significant strikes absorbed per minute', 'absorb', 'low'); st('Striking accuracy %', 'acc'); st('Strikes avoided %', 'def'); st('Takedowns per 15 minutes', 'td'); st('Takedowns stopped %', 'tdDef'); st('Knockdowns per 15 minutes', 'kd'); r.statNote = `From each fighter’s last ${Math.min(A.n, B.n) === Math.max(A.n, B.n) ? A.n : `${A.n} and ${B.n}`} UFC fights in the feed, not whole careers.`;
     const x = (label, m, n) => (m || n) && r.extras.push({ label, a: String(m || ''), b: String(n || '') }), off = f => f.bouts[0] ? Math.round((new Date(g.start) - new Date(f.bouts[0].date)) / DAY / 30.4) : null, fin = f => { const [w, l] = f.S('tkos-tkoLosses').split('-'), [sw, sl] = f.S('submissions-submissionLosses').split('-'); return { w, l, sw, sl }; }, fa = fin(A), fb = fin(B), last = q => `${q.won ? 'Beat' : q.even ? 'No winner against' : 'Lost to'} ${q.opp}, ${q.full ? 'went the distance' : `finished in round ${q.per}`}, ${long(q.date).replace(/ \d+,/, '')}`;
@@ -346,9 +354,8 @@ const Live = (() => {
     r.stakes.push({ side: '', level: 'Occasion', text: `${g.note || 'Bout'}${list(e.competitions).at(-1) === c ? ', the main event' : ''}.`, src: page });
     const nw = list((await soft(`${E}mma/ufc/news?limit=50`, 3e5))?.articles); for (const [f, s] of [[g.a, 'a'], [g.b, 'b']]) { const ln = f.name.split(' ').pop(); for (const n of nw.filter(q => `${q.headline} ${q.description || ''}`.includes(f.name) || (q.headline || '').includes(ln) && (q.headline || '').includes(f.name.split(' ')[0])).slice(0, 4)) r.news.push({ side: s, kind: kind(n.headline).replace('Lineup', 'Camp'), text: blurb(n), certainty: 'ESPN', date: short(n.published), src: (n.links?.web?.href || '').replace(/^http:/, 'https:') }); }
     // Rules of thumb for fights
-    const push = (l, w, p, z) => p && r.factors.push(factor(l, w, p, z)), ag = num(B.at.age) - num(A.at.age); if (Math.abs(ag) >= 4) push('Age', `${ag > 0 ? g.a.name : g.b.name} is ${Math.abs(ag)} years younger, and youth tends to win out in MMA.`, clamp(ag * .3, -2, 2), 'Partly priced in');
+    const push = (l, w, p, z) => p && r.factors.push(factor(l, w, p, z)), won = f => f.bouts.filter(q => q.won).length; r.scoring = { ageA: num(A.at.age), ageB: num(B.at.age), reachA: inches(A.at.displayReach), reachB: inches(B.at.displayReach), winsA: won(A), boutsA: A.bouts.length, winsB: won(B), boutsB: B.bouts.length };
     const lay = (f, n, s) => off(f) >= 14 && push('Long layoff', `${n.name} hasn’t fought in ${off(f)} months.`, s * -1.5, 'Partly priced in'), ko = (f, n, s) => { const q = f.bouts[0]; if (q && !q.won && !q.even && !q.full && off(f) <= 9) push('Finished last time out', `${n.name} was stopped in round ${q.per} of a fight ${off(f)} months earlier.`, s * -1, 'Partly priced in'); }; lay(A, g.a, 1); lay(B, g.b, -1); ko(A, g.a, 1); ko(B, g.b, -1);
-    const re = inches(A.at.displayReach) - inches(B.at.displayReach); if (Math.abs(re) >= 3) push('Reach', `${re > 0 ? g.a.name : g.b.name} has ${Math.abs(re)} extra inches.`, Math.sign(re) * .5, 'Likely priced in');
     if (A.absorb != null && B.absorb != null) { const d = (A.land - A.absorb) - (B.land - B.absorb); push('Striking balance', `${d > 0 ? g.a.name : g.b.name} has outlanded opponents by more in recent fights.`, clamp(d * .5, -1.5, 1.5), 'Partly priced in'); r.reasons.push(`Strikes landed minus absorbed per minute: ${g.a.name} ${r1(A.land - A.absorb)}, ${g.b.name} ${r1(B.land - B.absorb)}.`); }
     if (A.tdDef != null && B.td != null) r.reasons.push(`${g.b.name} averages ${r1(B.td)} takedowns per 15 minutes; ${g.a.name} stops ${Math.round(A.tdDef)}%.`); if (B.tdDef != null && A.td != null) r.reasons.push(`${g.a.name} averages ${r1(A.td)} takedowns per 15 minutes; ${g.b.name} stops ${Math.round(B.tdDef)}%.`);
     if (Math.min(A.n, B.n) < 3) r.risks.push('One fighter has under three UFC bouts in the feed, so the averages are thin.'); r.risks.push('One punch ends fights. Even strong favorites lose often.', 'The feed has no camp, injury or weight-cut reports, so check for those yourself.'); r.watch.push('The weigh-in, usually the morning before', 'Any late opponent change'); if (off(A) >= 14 || off(B) >= 14) r.watch.push('What the returning fighter says about the time off');

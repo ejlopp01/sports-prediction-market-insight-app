@@ -8,11 +8,11 @@ if ! node snapshot.js; then
   echo "A feed didn't answer. Keeping the last counts." >&2
   exit 1
 fi
-git checkout -- data # only the Claude copy uses these, and they'd add a large change every night
+# The reports in data/ go out with the app but aren't saved to the repository: they'd add a large change every night.
 if git diff --quiet -- played.json; then echo "No new games."; exit 0; fi
 
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 git add played.json
 git commit -q -m 'Add newly finished games to the red zone counts'
-git push -q || { git pull -q --rebase && git push -q; }
+git push -q || { git pull -q --rebase --autostash && git push -q; }

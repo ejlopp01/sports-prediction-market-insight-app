@@ -27,12 +27,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Red zone counts from newly finished games. If a feed is down, the app goes out with last night's counts.
-      - name: Refresh the season's numbers
+      # Fresh reports for Best picks, and red zone counts from newly finished games. If a feed is down, the app goes out with the last ones saved here.
+      - name: Refresh the reports and the season's numbers
         if: github.event_name != 'push'
         continue-on-error: true
         timeout-minutes: 8
         run: bash refresh.sh
+
+      - name: Refresh the reports
+        if: github.event_name == 'push'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: node snapshot.js || git checkout -- played.json data
 
       - name: Build the app
         run: python3 build.py
