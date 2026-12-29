@@ -385,7 +385,7 @@ let still = {}; // the sections below the sliders, kept until the report itself 
 V.matchup = () => {
   const r = rep(ui.id), snapL = String(ui.id).split('-')[0];
   if (!r) { const e = S.err[ui.id]?.live, wait = S.busy[ui.id] || !S.ready || (!LIVE && ui.id && LEAGUES[snapL] && !S.snap[snapL]?.done);
-    return `<div class="band"><div class="wrap"><h1>${wait ? 'Building the scouting report…' : e ? 'That didn’t load' : ui.id ? 'That matchup isn’t here' : 'No matchup open'}</h1></div></div><div class="wrap"><section><p style="margin:12px 0 18px" role="status">${wait ? 'Pulling injuries, stats, odds and history.' : e ? esc(e) : 'Choose a game, and its scouting report opens here.'}</p><span class="row">${e ? '<button class="main" data-do="reload">Try again</button>' : ''}<a class="btn" href="#games">Go to games</a></span></section></div>`; }
+    return `${backBar()}<div class="band"><div class="wrap"><h1>${wait ? 'Building the scouting report…' : e ? 'That didn’t load' : ui.id ? 'That matchup isn’t here' : 'No matchup open'}</h1></div></div><div class="wrap"><section><p style="margin:12px 0 18px" role="status">${wait ? 'Pulling injuries, stats, odds and history.' : e ? esc(e) : 'Choose a game, and its scouting report opens here.'}</p><span class="row">${e ? '<button class="main" data-do="reload">Try again</button>' : ''}<a class="btn" href="#games">Go to games</a></span></section></div>`; }
   const c = calc(r), busy = S.busy[r.id], err = Object.entries(S.err[r.id] || {}), odds = obj(r.odds), w = obj(r.weather), ai = !LIVE && !r.sheet && sample, day = parseDay(r.start), L = c.L, alerts = flags(r, c), mma = r.league === 'mma';
   const stats = arr(r.stats).filter(s => num(s.a) !== null && num(s.b) !== null && !(r.rz && /red.?zone/i.test(s.label))), av = arr(r.availability), news = arr(r.news), F = arr(r.factors), wait = (k, t) => none(busy?.has(k) ? 'Searching the web…' : t);
   const bar = busy?.has('live') ? '<p class="soft sm" role="status">Refreshing…</p>'
@@ -420,7 +420,7 @@ V.matchup = () => {
   const mine = S.ask.id === r.id, sAsk = ai ? `<section id="s-ask"><h2>Ask about this matchup</h2><form id="askf" class="row"><input id="q" class="grow" style="flex-basis:260px" aria-label="Your question" placeholder="How do they defend the deep ball without him?" required><button class="main" ${S.ask.busy ? 'disabled' : ''}>Ask</button></form><div id="ans" style="margin-top:16px;white-space:pre-wrap;max-width:68ch" aria-live="polite">${mine ? esc(S.ask.text) : ''}</div><p id="anssrc" class="row sm">${mine ? arr(S.ask.src).map(x => src(x.url)).join('') : ''}</p></section>` : '';
   const M = arr(S.moves[r.id]), sNew = M.length ? `<section id="s-new"><h2>What just changed</h2>${list(M.slice(0, 6), m => `<li>${chip(m.sev, esc(m.text))} <span class="soft sm">${ago(m.t)}</span></li>`)}</section>` : '';
   const sRed = r.sheet ? '' : redBox(r, c), jump = r.sheet ? '' : `<div class="links">${[['price', 'Price'], ...(sLive ? [['live', 'Live game']] : []), ['out', 'Injuries'], ['stats', 'Stats'], ...(sRed ? [['red', 'Red zone']] : []), ['history', 'Head to head'], ['setting', 'Weather and stakes'], ['room', 'Team news'], ...(ai ? [['ask', 'Ask']] : [])].map(([k, n]) => `<a href="#m-${esc(r.id)}" data-to="s-${k}">${n}</a>`).join('')}</div>`;
-  return [`<div class="hero" style="${hue(r)}"><div class="band"><div class="wrap"><h1>${esc(r.a.name)} ${versus(r.league)} ${esc(r.b.name)}</h1><p>${esc(r.leagueName)}${r.start && (c.on || c.over) ? ' · ' + esc(when(r.start)) : ''}${r.venue ? ' · ' + esc(r.venue) : ''}</p></div></div>${board(r, c)}<div class="wrap top">${r.headline && !c.begun ? `<p class="lede">${esc(r.headline)}</p>` : ''}
+  return [`${backBar()}<div class="hero" style="${hue(r)}"><div class="band"><div class="wrap"><h1>${esc(r.a.name)} ${versus(r.league)} ${esc(r.b.name)}</h1><p>${esc(r.leagueName)}${r.start && (c.on || c.over) ? ' · ' + esc(when(r.start)) : ''}${r.venue ? ' · ' + esc(r.venue) : ''}</p></div></div>${board(r, c)}<div class="wrap top">${r.headline && !c.begun ? `<p class="lede">${esc(r.headline)}</p>` : ''}
 <div id="flags">${strip(alerts)}</div><div id="bar">${bar}</div><div id="alerts">${c.begun && !LIVE ? `<p class="note">${mark(1, 'This event has started.')} This copy can’t load live scores, so the report covers what was known beforehand.${ai ? ' You can ask Claude for the latest at the bottom of the page.' : ''}</p>` : ''}${err.map(([k, m]) => `<p class="note warn row" role="alert"><span class="grow">${k === 'live' ? '' : (k === 'weigh' ? 'Weighing the evidence' : esc(PARTS[k].name[0].toUpperCase() + PARTS[k].name.slice(1))) + ': '}${esc(m)}</span>${busy ? '' : k === 'live' ? '<button data-do="reload">Try again</button>' : `<button data-retry="${k}">Try again</button>`}</p>`).join('')}</div></div><div id="field">${field(r, c)}</div></div><div class="wrap" style="${hue(r)}">${jump}`, sPrice, ...(r.sheet ? [] : [sLive, sNew, sMove, ...still.html.slice(0, 2), sRed, ...still.html.slice(2), sAsk]), '</div>'];
 };
 const playing = p => { const L = p.ev && !p.result && LIVE && S.live[Live.idOf(p.ev)]; if (L?.state !== 'in' || L.a.score == null) return ''; const q = L.p == null ? null : p.key === 'a' ? L.p : 1 - L.p; return `<br><b class="live">Live</b> <span class="sm">${esc(L.a.short)} ${esc(L.a.score)}–${esc(L.b.score)} ${esc(L.b.short)}, ${esc(L.detail)}</span>${q == null ? '' : ' ' + (q < .25 ? mark(2, `Your side ${pct(q)}`) : q < .5 ? mark(1, `Your side ${pct(q)}`) : `<b class="sm">Your side ${pct(q)}</b>`)}`; };
@@ -453,7 +453,36 @@ if (WEB) {
 }
 
 // ---- drawing: build the page as text, then change only the parts that differ, so typing, focus and scrolling are left alone
-const route = () => { const h = location.hash.slice(1); return h.startsWith('m-') ? 'matchup' : V[h] ? h : 'games'; };
+const routeOf = hash => { const h = hash.slice(1); return h.startsWith('m-') ? 'matchup' : V[h] ? h : 'games'; }, route = () => routeOf(location.hash);
+
+// ---- where you were: every screen in the history remembers its spot, so going back lands on the game you left from
+const spots = (() => { try { return JSON.parse(sessionStorage.edgeSpots) || {}; } catch { return {}; } })();
+const entry = () => { try { return history.state?.edge || null; } catch { return null; } };
+let here = entry(), picked = null; // here: { n, hash, from: the screen before this one, steps: how far back it is }
+const enter = was => {
+  const same = was && routeOf(was.hash) === 'matchup' && route() === 'matchup' && was.id === ui.id; // the Matchup tab reopens the game already on screen, which isn't a step
+  here = { n: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), hash: location.hash, id: ui.id, from: same ? was.from : was ? was.hash : null, steps: same ? was.steps + 1 : 1 };
+  try { history.replaceState({ ...history.state, edge: here }, ''); } catch {}
+};
+const leave = () => {
+  clearInterval(land.wait); if (!here) return; spots[here.n] = { y: scrollY, x: main.querySelector('.band .chips')?.scrollLeft || 0, ...picked }; picked = null;
+  const k = Object.keys(spots); k.slice(0, Math.max(0, k.length - 40)).forEach(n => delete spots[n]); try { sessionStorage.edgeSpots = JSON.stringify(spots); } catch {}
+};
+const land = p => { // held for a few seconds, because a list can still be loading or growing, and let go the moment the reader touches anything
+  clearInterval(land.wait); if (!p) return scrollTo(0, 0); const end = Date.now() + 5000; let found = 0;
+  const put = () => {
+    const el = p.sel && main.querySelector(p.sel), chips = main.querySelector('.band .chips'), y = el ? el.getBoundingClientRect().top + scrollY - p.top : p.y; if (Math.abs(scrollY - y) >= 1) scrollTo(0, y);
+    if (el && !found) { found = 1; if (chips) chips.scrollLeft = p.x; el.focus({ preventScroll: true }); }
+  };
+  put(); if (!found) { const c = main.querySelector('.band .chips'); if (c) c.scrollLeft = p.x; } land.wait = setInterval(() => { if (Date.now() > end) clearInterval(land.wait); else put(); }, 100);
+};
+for (const k of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(k, () => clearInterval(land.wait), { passive: true });
+const goBack = () => {
+  if (here?.from != null && entry()) return history.go(-here.steps);
+  const l = String(ui.id || '').split('-')[0]; if (here?.from == null && LEAGUES[l]) { ui.league = l; ui.form = { ...ui.form, q: '' }; keep(); } location.hash = 'games'; // opened from a link, so there's nothing behind it: show the list this game is on
+};
+const backBar = () => `<div class="backbar"><div class="wrap"><button data-do="back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>Back to ${{ picks: 'my picks', how: 'how it works' }[here?.from != null ? routeOf(here.from) : ''] || 'games'}</button></div></div>`;
+try { history.scrollRestoration = 'manual'; } catch {}
 const morph = (from, to) => {
   const A = [...from.childNodes], B = [...to.childNodes];
   B.forEach((n, i) => {
@@ -486,7 +515,7 @@ const paint = () => { draw.due ||= requestAnimationFrame(draw); };
 const follow = () => { const h = location.hash.slice(1); if (h.startsWith('m-') && h.length > 2) { ui.id = h.slice(2); keep(); } };
 const DRAFT = ['l-side', 'l-price', 'l-p', 'l-stake', 'q'], drafts = () => Object.fromEntries(DRAFT.map(i => [i, document.getElementById(i)?.value]).filter(x => x[1]));
 
-addEventListener('hashchange', () => { follow(); draw(); scrollTo(0, 0); freshen(); });
+addEventListener('hashchange', () => { leave(); const was = here, seen = entry(); follow(); if (seen) here = seen; else enter(was); draw(); land(seen && spots[seen.n]); freshen(); }); addEventListener('pagehide', leave);
 addEventListener('pagehide', flush); const wake = () => { if (document.hidden) return; for (const k in miss) miss[k] = 0; freshen(); }; document.addEventListener('visibilitychange', wake); addEventListener('online', wake); addEventListener('pageshow', e => e.persisted && wake()); // back from a dead spot or another tab: start again at full speed
 main.addEventListener('input', e => {
   const t = e.target, id = ui.id, k = { 'p-a': 'a', 'p-b': 'b', 'p-ma': 'ma', 'p-mb': 'mb', 'p-md': 'md' }[t.id];
@@ -518,6 +547,8 @@ main.addEventListener('click', e => {
   const t = e.target.closest('button,a[data-to]'); if (!t) return; const d = t.dataset, id = ui.id;
   if (d.to) { e.preventDefault(); return document.getElementById(d.to)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
   if (d.league) { ui.league = d.league; document.body.dataset.sport = d.league; ui.form = { ...ui.form, league: null, q: '' }; keep(); paint(); freshen(); }
+  if (d.game || d.open) picked = { sel: d.game ? `[data-game="${d.game}"]` : `[data-open="${d.open}"]`, top: t.getBoundingClientRect().top };
+  if (d.do === 'back') return goBack();
   if (d.game) { const G = S.slates[ui.league].games, g = G.find(g => evId(g.ev) === d.game) || G[d.game]; if (g) open(ui.league, g); }
   if (d.open) go(d.open);
   if (d.drop) { const r = S.reports[d.drop]; ctl[r.id]?.abort(); delete S.reports[r.id]; paint(); save('reports', r.id).then(ok => { if (ok) toast('Report deleted.', () => { S.reports[r.id] = r; save('reports', r.id, r); paint(); }); else { S.reports[r.id] = r; paint(); } }); }
@@ -539,7 +570,7 @@ main.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1
 
 // ---- boot
 const boot = async st => {
-  if (st?.id) ui.id = st.id; follow(); draw(); freshen(); if (LIVE) setInterval(freshen, 1000); setInterval(() => { if (!LIVE) freshen(); if (!document.hidden) paint(); }, LIVE ? 5000 : 60000); if (LIVE) return;
+  if (st?.id) ui.id = st.id; follow(); if (!here) enter(null); draw(); if (spots[here.n]) land(spots[here.n]); freshen(); if (LIVE) setInterval(freshen, 1000); setInterval(() => { if (!LIVE) freshen(); if (!document.hidden) paint(); }, LIVE ? 5000 : 60000); if (LIVE) return;
   let left = obj(st?.draft); // a half-typed pick or question, carried over when the page updates itself
   const refill = () => { if (!Object.keys(left).length || !$('#log')) return; for (const k in left) { const e = document.getElementById(k); if (e) { e.value = left[k]; delete left[k]; } } if ($('#l-price').value) $('#log').parentNode.open = true; };
   refill(); draw.after = refill; window.claude?.hot?.snapshot?.(() => { flush(); return { id: ui.id, draft: drafts() }; });
