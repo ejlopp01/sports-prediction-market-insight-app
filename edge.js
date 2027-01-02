@@ -118,6 +118,16 @@ const Edge = (() => {
     const buckets = [0, 1, 2, 3, 4].map(i => { const g = done.filter(x => Math.min(4, Math.floor(x.p * 5)) === i); return { lo: i * 20, n: g.length, won: g.filter(y).length, said: g.length ? g.reduce((s, x) => s + x.p, 0) / g.length : 0 }; });
     return { n, won: done.filter(y).length, hit: avg(y), paid: avg(x => cost(x.price / 100, x.fee)), mine: avg(x => (x.p - y(x)) ** 2), market: avg(x => (x.price / 100 - y(x)) ** 2), staked, profit, roi: staked ? profit / staked : null, clv: cl.length ? cl.reduce((s, x) => s + num(x.close) - x.price, 0) / cl.length : null, clvN: cl.length, buckets };
   };
-  return { checks, backing, load, rating, LEAGUE, clamp, num, implied, noVig, phi, statsModel, inplay, fee, cost, fair, side, buyBelow, stake, track };
+  // Late news, newest first. An older story drops out once newer ones cover everyone in it.
+  const latest = (items, now = Date.now()) => {
+    const fit = k => /^(Out|Injury|Return)$/.test(k) ? 'fit' : k, told = new Set(), keys = new Set(), out = [];
+    for (const n of (Array.isArray(items) ? items : []).filter(n => n && n.text && num(n.t) && n.until > now).sort((x, y) => y.t - x.t)) {
+      const who = (Array.isArray(n.who) ? n.who : []).map(w => fit(n.kind) + w); if (keys.has(n.key) || keys.has(n.text) || who.length && who.every(w => told.has(w))) continue;
+      keys.add(n.key); keys.add(n.text); who.forEach(w => told.add(w)); out.push(n);
+    }
+    return out.slice(0, 8);
+  };
+
+  return { latest, checks, backing, load, rating, LEAGUE, clamp, num, implied, noVig, phi, statsModel, inplay, fee, cost, fair, side, buyBelow, stake, track };
 })();
 if (typeof module !== 'undefined') module.exports = Edge;

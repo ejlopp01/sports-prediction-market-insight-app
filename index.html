@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Matchup Edge</title>
-<meta name="claude:search" content="A sports scouting and price-check tool for prediction markets, built around football, basketball and MMA, plus hockey, soccer and baseball. Opens without signing in: saved reports cover injuries, head-to-head history, per-game stats, football red zone rates, weather, playoff stakes and team news, with red and yellow highlights on what matters most. It turns odds into a fair price on a drawn playing field in team colors, compares it with the market price after fees, ranks the best pick in each sport, and logs picks. Also: betting research app, odds calculator, pick tracker.">
+<meta name="claude:search" content="A sports scouting and price-check tool for prediction markets, built around football, basketball and MMA, plus hockey, soccer and baseball. Opens without signing in: saved reports cover injuries, head-to-head history, per-game stats, football red zone rates, weather, location, playoff stakes and breaking news, with red and yellow highlights on what matters most. It turns odds into a fair price, compares it with the market price after fees, ranks the best pick in each sport, and logs picks. Also: betting research app, odds calculator, pick tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -56,7 +56,7 @@ mark{padding:1px 6px;border-radius:4px;font-weight:700;-webkit-box-decoration-br
 /* game tiles */
 .tiles{list-style:none;margin:0 0 30px;padding:0;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
 .tiles .game{display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:hidden}.game.on{border:2px solid var(--s);padding:11px}
-.when{font-size:14px;color:var(--soft)}.on .when{color:var(--ink)}
+.when{font-size:14px;color:var(--soft)}.when .at{display:block;color:var(--ink);font-weight:500}.wire{margin-bottom:22px}.wire .list>li{padding-block:11px}.wire .list p+p{margin-top:3px}.stories{display:grid;gap:0 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.wire .stories>li{padding-block:10px 2px;border-top:1px solid var(--line)!important}.stories .link{padding:0;min-height:44px;text-align:left}.stories .row{gap:0 14px}.wire>button{margin-top:10px}button.sm{font-size:14px}.on .when{color:var(--ink)}
 .tm{display:grid;grid-template-columns:58px minmax(0,1fr) auto auto;gap:10px;align-items:center}.tm b{font:700 28px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}.tm.lost{opacity:.72}.nm{font-weight:600;line-height:1.2;overflow-wrap:anywhere}.nm small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
 .cd{display:grid;place-items:center;min-height:40px;padding:0 4px;border-radius:5px;font:700 21px/1 "Barlow Condensed","Arial Narrow",sans-serif;background:var(--a);color:var(--ai);overflow:hidden}.cd.b{background:var(--b);color:var(--bi)}
 .ball{width:11px;height:11px;border-radius:50%;background:var(--ink)}.ball.hot{background:var(--yel);box-shadow:0 0 0 2px var(--ink)}
